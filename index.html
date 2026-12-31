@@ -51,7 +51,7 @@ const URL_DB='';
 const KEY_DB='';
 
 const P=[['أبوي',''],['أمي',''],['مشاري','موظف'],['مشاعل',''],['شادي','موظف'],['مشعل','موظف'],['ياسر','يبحث عن عمل'],['باسل','يبحث عن عمل'],['عمر','طالب'],['سارين','طالبة'],['سامي','طالب']];
-const R=['أبوي','أمي','مشاري','شادي','مشاعل'];
+const R=['أبوي','أمي','مشاري','شادي','مشاعل','عمر'];
 const CATS=['مقاضي','شغل البيت','مشاوير'];
 const db=URL_DB&&KEY_DB?supabase.createClient(URL_DB,KEY_DB):null;
 const pins={},fails={},jobs={},rates={},tasks=[],events=[];
@@ -147,7 +147,8 @@ function home(){
  const top=el('div','',0,'top'),t=el('div','',top);el('h1','بيتنا',t);el('small','مهام العائلة واحتياجات البيت',t);
  btn('☀︎',()=>{const d=document.documentElement.dataset;d.theme=d.theme==='light'?'':'light';save()},top);
  const done=tasks.filter(x=>x.done).length,left=tasks.length-done;
- const h=el('div','',0,'hero');el('small',today(),h);
+ const h=el('div','',0,'hero');el('small',(new Date().getHours()<12?'صباح الخير، ':'مساء الخير، ')+today(),h);
+ const mineLeft=tasks.filter(x=>x.w===me&&!x.done).length;el('div','مهامك المتبقية: '+mineLeft,h);
  el('h2',!tasks.length?'هلا '+me+'، ما فيه مهام للحين':left?'هلا '+me+'، باقي شغل':'خلصت كل المهام، يعطيكم العافية',h);
  const st=el('div','',h,'stats');
  [[left,'المتبقي'],[done,'المنجز'],[tasks.length,'إجمالي المهام']].forEach(([n,l])=>{const d=el('div','',st);el('b',n,d);el('span',l,d)});
@@ -162,6 +163,7 @@ function home(){
  tasks.forEach((x,i)=>{
   if((fs==='مكتملة'&&!x.done)||(fs==='قيد التنفيذ'&&x.done)||(fc!=='كل التصنيفات'&&x.c!==fc)||(who&&x.w!==who))return;
   const k=el('div','',0,'card');el('b',(x.done?'✓ ':'')+x.t,k);el('small',[x.w,x.c,x.d].filter(Boolean).join('، '),k);
+  if(!x.done&&x.d&&new Date(x.d+'T23:59')<new Date())el('small','⏰ متأخرة',k).style.color='#ff8a75';
   if(!x.done)btn('تمت',()=>{x.done=true;render()},k,'go');
   del(tasks,i,k);
  });
@@ -174,6 +176,8 @@ function add(){
 }
 function family(){
  el('h2','العائلة');
+ const top=P.map(([n])=>[n,tasks.filter(x=>x.w===n&&x.done).length*10]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ if(top.length){const b=el('div','',0,'hero');el('h2','🏆 المتصدرين',b);top.forEach(([n,pt],i)=>el('div',['🥇','🥈','🥉'][i]+' '+n+'، '+pt+' نقطة',b))}
  P.forEach(([n,job],k)=>{
   const c=el('div','',0,'card'),h=el('div','',c,'head');
   el('div',n[0],h,'av').style.background=['#b0540f','#6b4c8f','#1f5f8b','#2f7d5b','#a03c50'][k%5];
@@ -205,6 +209,8 @@ function eventsPage(){
  btn('إضافة',()=>{if(!t.value.trim()||!d.value)return;events.push({t:t.value.trim(),d:d.value.replace('T',' '),p:p.value,r:{}});render()},c,'go');
  events.forEach((e,i)=>{
   const k=el('div','',0,'card');el('b',e.t,k);el('small',[e.d,e.p].filter(Boolean).join('، '),k);
+  const days=Math.round((new Date(e.d.slice(0,10)+'T00:00')-new Date().setHours(0,0,0,0))/864e5);
+  el('small',days>0?'⏳ الأيام المتبقية: '+days:days===0?'🎉 اليوم':'انتهت',k).style.color='var(--gold)';
   Object.entries(e.r||{}).forEach(([n,a])=>el('small',n+': '+a,k));
   ['بحضر','ما أقدر'].forEach(a=>btn(a,()=>{e.r=e.r||{};e.r[me]=a;render()},k));
   del(events,i,k);
