@@ -46,8 +46,7 @@ nav button[data-t=add]{background:var(--mint);color:#08251b;border-radius:50%;fl
 <main id="m"></main>
 <nav id="n" hidden></nav>
 <script>
-const P=[['صالح','الأب'],['لولو','الأم'],['مشاري','موظف'],['مشاعل',''],['شادي','موظف'],['مشعل','موظف'],['ياسر','يبحث عن عمل'],['باسل','يبحث عن عمل'],['عمر','طالب'],['سارين','طالبة'],['سامي','طالب']];
-const R=['صالح','لولو','مشاري','شادي','مشاعل'];
+const P=[['أبوي',''],['أمي',''],['مشاري','موظف'],['مشاعل',''],['شادي','موظف'],['مشعل','موظف'],['ياسر','يبحث عن عمل'],['باسل','يبحث عن عمل'],['عمر','طالب'],['سارين','طالبة'],['سامي','طالب']];const R=['صالح','لولو','مشاري','شادي','مشاعل'];
 const pins={},fails={},jobs={},rates={},tasks=[],events=[];
 let me=null,tab='home',fs='الكل',fc='كل التصنيفات',who='',open='';
 try{const s=JSON.parse(localStorage.getItem('baytna'))||{};Object.assign(pins,s.pins);Object.assign(fails,s.fails);Object.assign(jobs,s.jobs);Object.assign(rates,s.rates);tasks.push(...(s.tasks||[]));events.push(...(s.events||[]));if(s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}
