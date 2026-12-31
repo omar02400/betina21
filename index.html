@@ -51,26 +51,53 @@ const R=['صالح','لولو','مشاري','شادي','مشاعل'];
 const pins={},fails={},jobs={},rates={},tasks=[],events=[];
 let me=null,tab='home',fs='الكل',fc='كل التصنيفات',who='',open='';
 try{const s=JSON.parse(localStorage.getItem('baytna'))||{};Object.assign(pins,s.pins);Object.assign(fails,s.fails);Object.assign(jobs,s.jobs);Object.assign(rates,s.rates);tasks.push(...(s.tasks||[]));events.push(...(s.events||[]));if(s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}
-function save(){try{localStorage.setItem('baytna',JSON.stringify({pins,fails,jobs,rates,tasks,events,theme:document.documentElement.dataset.theme}))}catch(e){alert('ما انحفظت البيانات على هذا الجهاز')}}
+const db=supabase.createClient('رابط_المشروع','المفتاح_publishable');
+let last='',ver=0,q=Promise.resolve();
+try{document.documentElement.dataset.theme=localStorage.getItem('theme')||''}catch(e){}
+const pack=()=>JSON.stringify({jobs,rates,tasks,events});
+async function pull(){
+ const {data,error}=await db.from('home').select('data,v').eq('id',1).single();
+ if(error){alert('ما قدرت أجيب البيانات');return false}
+ const s=data.data;ver=data.v;
+ for(const o of [jobs,rates])for(const k in o)delete o[k];
+ Object.assign(jobs,s.jobs);Object.assign(rates,s.rates);
+ tasks.splice(0,tasks.length,...(s.tasks||[]));events.splice(0,events.length,...(s.events||[]));
+ last=pack();return true;
+}
+function save(){
+ try{localStorage.setItem('theme',document.documentElement.dataset.theme||'')}catch(e){}
+ if(!me)return;
+ q=q.then(async()=>{const now=pack();if(now===last)return;
+  const {data,error}=await db.from('home').update({data:JSON.parse(now),v:ver+1}).eq('id',1).eq('v',ver).select();
+  if(error||!data.length){if(await pull())render();alert('ما انحفظ، أعد المحاولة');return}
+  ver++;last=now});
+}
 const $=id=>document.getElementById(id);
 function el(t,x,p,c){const e=document.createElement(t);e.textContent=x;if(c)e.className=c;(p||$('m')).append(e);return e}
 function input(ph,p,type){const i=el('input','',p);i.placeholder=ph;i.setAttribute('aria-label',ph);i.type=type||'text';i.maxLength=200;return i}
 function select(list,p){const s=el('select','',p);list.forEach(v=>el('option',v,s));return s}
 function btn(x,fn,p,c){const b=el('button',x,p,c);b.onclick=fn;return b}
-function login(){
+function login(){function login(){
+ me=null;who=open='';db.auth.signOut({scope:'local'});
  $('m').replaceChildren();$('n').hidden=true;
- const h=el('div','',0,'hero');el('h1','بيتنا',h);el('div','حياكم، الرمز أول مرة 0000',h);
- const c=el('div','',0,'card'),u=select(P.map(p=>p[0]),c),p=input('الرمز',c,'password'),msg=el('small','',c);
- btn('دخول',()=>{const n=u.value;const f=fails[n]||{c:0,t:0};if(f.t>Date.now())return msg.textContent='الحساب مقفل 5 دقايق';
-  if(p.value!==(pins[n]||'0000')){f.c++;if(f.c>=5){f.c=0;f.t=Date.now()+300000}fails[n]=f;save();return msg.textContent='الرمز غلط'}
-  delete fails[n];save();me=n;who=open='';pins[n]?go('home'):change()},c,'go');
+ const h=el('div','',0,'hero');el('h1','بيتنا',h);el('div','حياكم',h);
+ const c=el('div','',0,'card'),u=input('اكتب اسمك',c),p=input('كلمة السر',c,'password'),msg=el('small','',c);
+ btn('دخول',async()=>{
+  const i=P.findIndex(x=>x[0]===u.value.trim());
+  const r=i<0?null:await db.auth.signInWithPassword({email:'u'+(i+1)+'@baytna.local',password:p.value});
+  if(!r||r.error)return msg.textContent='الاسم أو كلمة السر غلط';
+  if(!await pull())return;
+  me=P[i][0];go('home')},c,'go');
 }
+async function go(t){
+ if(!me)return login();
+ tab=t;$('n').hidden=false;[...$('n').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+ save();await q;await pull();render();
+}
+ 
 function change(){
- $('m').replaceChildren();el('h2','غيّر رمزك يا '+me);
- const p=input('رمز جديد من 4 أرقام',$('m'),'password'),msg=el('small','');
- btn('حفظ الرمز',()=>{if(!/^\d{4}$/.test(p.value)||p.value==='0000')return msg.textContent='اختر 4 أرقام غير 0000';pins[me]=p.value;save();go('home')},0,'go');
-}
-function go(t){tab=t;$('n').hidden=false;[...$('n').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));render()}
+
+function go(t){
 function del(list,i,p){const b=btn('حذف',()=>{if(b.textContent==='حذف'){b.textContent='تأكيد الحذف';return}list.splice(i,1);render()},p)}
 function render(){
  save();
